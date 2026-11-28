@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EQUIPE MBIAKOP — Ton avis</title>
+<meta name="description" content="Servir Dieu est un privilège que nous partageons ensemble. Donne-nous ton avis en quelques minutes.">
+<meta property="og:title" content="EQUIPE MBIAKOP — Ton avis">
+<meta property="og:description" content="Servir Dieu est un privilège que nous partageons ensemble. Donne-nous ton avis en quelques minutes.">
+<meta property="og:type" content="website">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css?v=20261128a">
+<style>
+  .hero--court{ min-height:auto; padding:clamp(3rem, 9vw, 5.5rem) 1.25rem clamp(2.5rem, 7vw, 4rem); }
+  .hero--court .hero__intro{ max-width:46ch; margin:1.2rem auto 0; opacity:.88; font-size:1.05rem; }
+  .autre{ margin-top:.55rem; }
+  .autre[hidden]{ display:none; }
+</style>
+</head>
+<body>
+
+<div id="demo-banner" class="demo-banner" hidden>
+  <strong>Mode démonstration</strong> — Supabase n'est pas configuré dans <code>config.js</code>&nbsp;: les réponses restent dans le navigateur.
+</div>
+
+<header class="hero hero--seul hero--court">
+  <div class="hero__text">
+    <p class="overline">Formulaire</p>
+    <h1 class="titre">
+      <span>Equipe</span>
+      <span class="titre__fort">MBIAKOP</span>
+    </h1>
+    <p class="hero__intro">Servir Dieu est un privilège que nous partageons ensemble. C'est pourquoi nous aimerions recueillir ton avis, en quelques minutes, à travers ce formulaire.</p>
+  </div>
+</header>
+
+<section class="section section--form">
+  <div class="wrap wrap--form">
+
+    <form class="form" id="form" novalidate>
+
+      <p class="form__etape">1 · Qui es-tu&nbsp;?</p>
+
+      <div class="field" data-champ="nom">
+        <label class="q" for="nom">Nom et prénom <span class="req">*</span></label>
+        <input class="input" id="nom" name="nom" type="text" maxlength="120" autocomplete="name">
+        <p class="err"></p>
+      </div>
+
+      <div class="field" data-champ="ville">
+        <label class="q" for="ville">Vous êtes de quelle ville&nbsp;? <span class="req">*</span></label>
+        <input class="input" id="ville" name="ville" type="text" maxlength="120" autocomplete="address-level2">
+        <p class="err"></p>
+      </div>
+
+      <p class="form__etape">2 · La retraite</p>
+
+      <fieldset class="field" data-champ="apports">
+        <legend class="q">Qu'aimerais-tu que cette retraite t'apporte, personnellement et spirituellement&nbsp;?</legend>
+        <p class="hint" style="margin:0 0 .8rem">Plusieurs choix possibles.</p>
+        <div class="choices" id="q-apports"></div>
+        <p class="err"></p>
+      </fieldset>
+
+      <fieldset class="field" data-champ="ameliorations">
+        <legend class="q">Quelles améliorations proposerais-tu pour nos prochaines retraites&nbsp;?</legend>
+        <p class="hint" style="margin:0 0 .8rem">Plusieurs choix possibles.</p>
+        <div class="choices" id="q-ameliorations"></div>
+        <p class="err"></p>
+      </fieldset>
+
+      <p class="form__etape">3 · Ton service</p>
+
+      <fieldset class="field" data-champ="service">
+        <legend class="q">Sur quels aspects souhaites-tu servir le Seigneur lors des différents événements&nbsp;?</legend>
+        <p class="hint" style="margin:0 0 .8rem">Plusieurs choix possibles.</p>
+        <div class="choices" id="q-service"></div>
+        <p class="err"></p>
+      </fieldset>
+
+      <p class="form__etape">4 · Notre objectif</p>
+
+      <div class="field" data-champ="idees">
+        <label class="q" for="idees">Quelles idées proposerais-tu pour nous aider à atteindre notre objectif de 100&nbsp;membres d'ici la fin de l'année 2026&nbsp;?</label>
+        <textarea class="input" id="idees" name="idees" rows="5" maxlength="2000"></textarea>
+        <p class="err"></p>
+      </div>
+
+      <p class="form-error" id="form-error" hidden></p>
+      <button class="btn btn--primary btn--block" type="submit" id="envoyer">Envoyer mes réponses</button>
+      <p class="form-note">Merci pour le temps que tu nous accordes.</p>
+    </form>
+
+    <div class="thanks" id="merci" hidden>
+      <span class="ornament">✦</span>
+      <h3 class="h3">Merci&nbsp;!</h3>
+      <p>Ta réponse a bien été enregistrée. Que Dieu te bénisse pour ton engagement dans l'équipe.</p>
+      <button class="btn btn--ghost" type="button" id="encore">Envoyer une autre réponse</button>
+    </div>
+
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="wrap center">
+    <p class="footer__titre">EQUIPE MBIAKOP</p>
+    <p class="footer__credit">✦</p>
+  </div>
+</footer>
+
+<script src="../config.js?v=20261128a"></script>
+<script>
+(function () {
+  "use strict";
+
+  var AUTRE = "Autre (à préciser)";
+
+  var QUESTIONS = {
+    apports: [
+      "Me rapprocher de Dieu",
+      "Renforcer ma foi",
+      "Approfondir ma relation avec Dieu",
+      "Mieux comprendre la volonté de Dieu",
+      "Prendre du temps pour prier",
+      "Me ressourcer spirituellement",
+      "Trouver la paix intérieure",
+      "Faire le point sur ma vie",
+      "Grandir personnellement",
+      "Renforcer les liens avec l'équipe",
+      "Mieux connaître les autres",
+      "Renforcer notre unité",
+      "Retrouver de la motivation dans mon service",
+      "Passer un bon moment de partage et de communion",
+      AUTRE
+    ],
+    ameliorations: [
+      "Une meilleure organisation générale",
+      "Un programme mieux structuré",
+      "Une meilleure gestion du temps",
+      "Plus de temps de prière",
+      "Le choix de la louange et des adorations",
+      "Plus de temps de partage et d'échange",
+      "Des activités de cohésion d'équipe",
+      "Une meilleure communication avant la retraite",
+      "Un meilleur choix du lieu",
+      "Une meilleure organisation des repas",
+      "Un meilleur équilibre entre les temps spirituels et les temps de repos",
+      "Plus de moments de détente et de convivialité",
+      "Une meilleure répartition des responsabilités",
+      "Rien à améliorer, l'organisation me convient",
+      AUTRE
+    ],
+    service: [
+      "Coordination générale et respect du programme",
+      "Mobilisation pour la prière et le jeûne",
+      "Mobilisation pour l'évangélisation",
+      "Gestion des finances",
+      "Recherche et réservation du lieu",
+      "Restauration (cuisiner et servir)",
+      "Gestion de la logistique et du matériel",
+      "Animation des activités",
+      "Louange et adoration",
+      "Communication et invitations",
+      "Accueil des participants",
+      "Hébergement et préparation des lieux",
+      "Photos et vidéos sur place",
+      "Rangement et nettoyage",
+      AUTRE
+    ]
+  };
+  var RIEN = "Rien à améliorer, l'organisation me convient";
+
+  var C = window.CAMP || {};
+  var configure = !!(C.supabaseUrl && C.supabaseAnonKey);
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  if (!configure) $("#demo-banner").hidden = false;
+
+  /* ---------- Construction des cases à cocher ---------- */
+  Object.keys(QUESTIONS).forEach(function (cle) {
+    var boite = $("#q-" + cle);
+    QUESTIONS[cle].forEach(function (texte) {
+      var label = document.createElement("label");
+      label.className = "choice";
+      var input = document.createElement("input");
+      input.type = "checkbox";
+      input.name = cle;
+      input.value = texte;
+      var span = document.createElement("span");
+      span.textContent = texte;
+      label.appendChild(input);
+      label.appendChild(span);
+      boite.appendChild(label);
+    });
+    var autre = document.createElement("input");
+    autre.className = "input autre";
+    autre.type = "text";
+    autre.maxLength = 300;
+    autre.placeholder = "Précise ici…";
+    autre.id = "autre-" + cle;
+    autre.hidden = true;
+    boite.appendChild(autre);
+
+    boite.addEventListener("change", function (e) {
+      var t = e.target;
+      if (t.type !== "checkbox") return;
+      if (t.value === AUTRE) {
+        autre.hidden = !t.checked;
+        if (t.checked) autre.focus();
+      }
+      /* « Rien à améliorer » exclut les autres choix */
+      if (cle === "ameliorations" && t.checked) {
+        $$("input[type=checkbox]", boite).forEach(function (c) {
+          if (c === t) return;
+          if (t.value === RIEN || c.value === RIEN) {
+            c.checked = false;
+            if (c.value === AUTRE) autre.hidden = true;
+          }
+        });
+      }
+    });
+  });
+
+  /* ---------- Lecture et validation ---------- */
+  function coches(cle) {
+    var autre = $("#autre-" + cle).value.trim();
+    return $$("input[name=" + cle + "]:checked").map(function (c) {
+      return c.value === AUTRE ? "Autre : " + (autre || "(non précisé)") : c.value;
+    }).join(" | ");
+  }
+
+  function erreur(champ, msg) {
+    var f = $('[data-champ="' + champ + '"]');
+    f.classList.toggle("is-invalid", !!msg);
+    $(".err", f).textContent = msg || "";
+    return !msg;
+  }
+
+  function lire() {
+    var d = {
+      nom: $("#nom").value.trim(),
+      ville: $("#ville").value.trim(),
+      apports: coches("apports"),
+      ameliorations: coches("ameliorations"),
+      service: coches("service"),
+      idees: $("#idees").value.trim()
+    };
+    var ok = true;
+    ok = erreur("nom", d.nom ? "" : "Indique ton nom et ton prénom.") && ok;
+    ok = erreur("ville", d.ville ? "" : "Indique ta ville.") && ok;
+    ["apports", "ameliorations", "service"].forEach(function (cle) {
+      var autreCoche = $$("input[name=" + cle + "]:checked").some(function (c) { return c.value === AUTRE; });
+      var vide = autreCoche && !$("#autre-" + cle).value.trim();
+      ok = erreur(cle, vide ? "Précise ta réponse « Autre »." : "") && ok;
+    });
+    return ok ? d : null;
+  }
+
+  /* ---------- Envoi ---------- */
+  function envoyer(d) {
+    if (!configure) {
+      try {
+        var l = JSON.parse(localStorage.getItem("avis_mbiakop_demo") || "[]");
+        d.created_at = new Date().toISOString();
+        l.push(d);
+        localStorage.setItem("avis_mbiakop_demo", JSON.stringify(l));
+      } catch (e) {}
+      return Promise.resolve();
+    }
+    var base = String(C.supabaseUrl).replace(/\/+$/, "");
+    return fetch(base + "/rest/v1/avis_mbiakop", {
+      method: "POST",
+      headers: {
+        "apikey": C.supabaseAnonKey,
+        "Authorization": "Bearer " + C.supabaseAnonKey,
+        "Content-Type": "application/json",
+        "Prefer": "return=minimal"
+      },
+      body: JSON.stringify(d)
+    }).then(function (r) {
+      if (!r.ok) return r.text().then(function (t) { throw new Error("Supabase " + r.status + " : " + t); });
+    });
+  }
+
+  var form = $("#form"), btn = $("#envoyer"), elErr = $("#form-error");
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    elErr.hidden = true;
+    var d = lire();
+    if (!d) {
+      var premier = $(".is-invalid");
+      if (premier) premier.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = "Envoi en cours…";
+    envoyer(d).then(function () {
+      form.hidden = true;
+      $("#merci").hidden = false;
+      $("#merci").scrollIntoView({ behavior: "smooth", block: "center" });
+    }).catch(function (err) {
+      console.error(err);
+      elErr.textContent = "L'envoi n'a pas abouti. Vérifie ta connexion et réessaie.";
+      elErr.hidden = false;
+    }).then(function () {
+      btn.disabled = false;
+      btn.textContent = "Envoyer mes réponses";
+    });
+  });
+
+  $("#encore").addEventListener("click", function () {
+    form.reset();
+    $$(".autre").forEach(function (a) { a.hidden = true; });
+    $("#merci").hidden = true;
+    form.hidden = false;
+    form.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+})();
+</script>
+</body>
+</html>

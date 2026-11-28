@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>EQUIPE MBIAKOP — Résultats</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css?v=20261128a">
+<style>
+  .btn--sm{ padding:.6rem 1.2rem; font-size:.85rem; }
+  .page{ width:min(1100px, 100% - 2rem); margin:0 auto; padding:2.5rem 0 4rem; }
+  .barre{ display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:1rem 0 1.5rem; }
+  .barre .input{ flex:1 1 14rem; }
+  .info{ padding:.8rem 1rem; border-radius:var(--r); background:var(--fond-accent); margin:0 0 1.2rem; font-size:.92rem; }
+  .info.err{ background:#FDF3F2; color:var(--err); }
+  .total{ font-family:var(--serif); font-size:2.4rem; color:var(--accent); margin:0; line-height:1; }
+  .grille{ display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:1rem; margin:1.5rem 0 2rem; }
+  .bloc{ background:var(--blanc); border:1px solid var(--line); border-radius:var(--r-lg); padding:1.2rem 1.3rem; }
+  .bloc h3{ font-size:.95rem; font-weight:500; color:var(--noir); margin:0 0 .9rem; line-height:1.4; }
+  .ligne{ display:grid; grid-template-columns:1fr auto; gap:.2rem .6rem; font-size:.86rem; margin-bottom:.55rem; }
+  .ligne b{ font-weight:500; color:var(--noir); }
+  .jauge{ grid-column:1 / -1; height:6px; background:var(--fond-2); border-radius:99px; overflow:hidden; }
+  .jauge i{ display:block; height:100%; background:var(--accent); border-radius:99px; }
+  .tab{ width:100%; border-collapse:collapse; background:var(--blanc); font-size:.85rem; }
+  .tab th, .tab td{ border-bottom:1px solid var(--line); padding:.6rem .7rem; text-align:left; vertical-align:top; }
+  .tab th{ font-weight:500; color:var(--noir); background:var(--fond-2); position:sticky; top:0; }
+  .defile{ overflow-x:auto; border:1px solid var(--line); border-radius:var(--r); }
+  .tab td{ min-width:9rem; }
+  .tab td.long{ min-width:16rem; }
+</style>
+</head>
+<body>
+<main class="page">
+  <h1 class="h2" style="margin:0">EQUIPE MBIAKOP — Résultats</h1>
+
+  <div class="barre">
+    <input class="input" id="mdp" type="password" autocomplete="off" placeholder="Mot de passe">
+    <button class="btn btn--primary btn--sm" id="charger" type="button">Charger</button>
+    <button class="btn btn--ghost btn--sm" id="export" type="button" hidden>Exporter (Excel / CSV)</button>
+  </div>
+  <p class="info" id="info">Saisissez le mot de passe (le même que pour le tableau de bord de la retraite).</p>
+
+  <div id="resultats" hidden>
+    <p class="total" id="total"></p>
+    <p style="margin:.3rem 0 0;color:var(--gris)">réponses reçues</p>
+
+    <div class="grille" id="stats"></div>
+
+    <h2 class="h3">Toutes les réponses</h2>
+    <div class="barre"><input class="input" id="search" type="search" placeholder="Rechercher un nom, une ville…"></div>
+    <div class="defile"><table class="tab" id="table"></table></div>
+  </div>
+</main>
+
+<script src="../config.js?v=20261128a"></script>
+<script>
+(function () {
+  "use strict";
+  var C = window.CAMP || {};
+  var $ = function (s) { return document.querySelector(s); };
+  var donnees = [];
+
+  var COLONNES = [
+    ["created_at", "Date"], ["nom", "Nom et prénom"], ["ville", "Ville"],
+    ["apports", "Ce que la retraite doit m'apporter"],
+    ["ameliorations", "Améliorations proposées"],
+    ["service", "Où je souhaite servir"],
+    ["idees", "Idées pour atteindre 100 membres"]
+  ];
+  var STATS = [
+    ["apports", "Qu'aimerais-tu que cette retraite t'apporte ?"],
+    ["ameliorations", "Quelles améliorations pour les prochaines retraites ?"],
+    ["service", "Sur quels aspects souhaites-tu servir ?"]
+  ];
+
+  function info(html, err) { var e = $("#info"); e.innerHTML = html; e.className = "info" + (err ? " err" : ""); e.hidden = false; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function date(v) { var d = new Date(v); return isNaN(d) ? "" : d.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }); }
+
+  try { $("#mdp").value = sessionStorage.getItem("mbiakop_mdp") || ""; } catch (e) {}
+  $("#mdp").addEventListener("keydown", function (e) { if (e.key === "Enter") charger(); });
+  $("#charger").addEventListener("click", charger);
+  $("#search").addEventListener("input", function () { tableau(donnees); });
+  $("#export").addEventListener("click", exporter);
+
+  function charger() {
+    var mdp = $("#mdp").value.trim();
+    if (!mdp) { info("Saisissez le mot de passe.", true); return; }
+    if (!C.supabaseUrl || !C.supabaseAnonKey) {
+      try { donnees = JSON.parse(localStorage.getItem("avis_mbiakop_demo") || "[]").reverse(); } catch (e) { donnees = []; }
+      info("Mode démo : réponses enregistrées dans ce navigateur.");
+      afficher(); return;
+    }
+    info("Chargement…");
+    fetch(String(C.supabaseUrl).replace(/\/+$/, "") + "/rest/v1/rpc/lire_avis_mbiakop", {
+      method: "POST",
+      headers: { apikey: C.supabaseAnonKey, Authorization: "Bearer " + C.supabaseAnonKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ mdp: mdp })
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j; try { j = JSON.parse(t); } catch (e) { j = t; }
+        if (!r.ok) { var err = new Error((j && j.message) || t); err.statut = r.status; throw err; }
+        return j;
+      });
+    }).then(function (rows) {
+      try { sessionStorage.setItem("mbiakop_mdp", mdp); } catch (e) {}
+      donnees = rows || [];
+      $("#info").hidden = true;
+      if (!donnees.length) info("Mot de passe accepté, mais <b>aucune réponse</b> pour l'instant.");
+      afficher();
+    }).catch(function (e) {
+      if (e.statut === 404 || /lire_avis_mbiakop|schema cache/i.test(e.message)) {
+        info("La table n'est pas encore installée : dans Supabase → <b>SQL Editor</b>, collez <code>mbiakop/supabase-installation.sql</code> puis <b>Run</b>.", true);
+      } else if (e.statut === 400 || e.statut === 401 || e.statut === 403) {
+        info("<b>Mot de passe incorrect.</b>", true);
+      } else {
+        info("Erreur : " + esc(e.message), true);
+      }
+    });
+  }
+
+  function decouper(v) { return String(v || "").split(" | ").filter(Boolean); }
+
+  function afficher() {
+    $("#resultats").hidden = false;
+    $("#export").hidden = !donnees.length;
+    $("#total").textContent = donnees.length;
+
+    $("#stats").innerHTML = STATS.map(function (s) {
+      var compte = {};
+      donnees.forEach(function (r) {
+        decouper(r[s[0]]).forEach(function (c) {
+          var k = c.indexOf("Autre : ") === 0 ? "Autre" : c;
+          compte[k] = (compte[k] || 0) + 1;
+        });
+      });
+      var cles = Object.keys(compte).sort(function (a, b) { return compte[b] - compte[a]; });
+      var max = cles.length ? compte[cles[0]] : 1;
+      return '<div class="bloc"><h3>' + esc(s[1]) + "</h3>" +
+        (cles.length ? cles.map(function (k) {
+          return '<div class="ligne"><span>' + esc(k) + "</span><b>" + compte[k] + "</b>" +
+                 '<span class="jauge"><i style="width:' + Math.round(compte[k] / max * 100) + '%"></i></span></div>';
+        }).join("") : '<p style="color:var(--gris);font-size:.86rem">Aucune réponse.</p>') + "</div>";
+    }).join("");
+
+    tableau(donnees);
+  }
+
+  function tableau(rows) {
+    var q = $("#search").value.trim().toLowerCase();
+    if (q) rows = rows.filter(function (r) {
+      return COLONNES.some(function (c) { return String(r[c[0]] || "").toLowerCase().indexOf(q) >= 0; });
+    });
+    $("#table").innerHTML = "<thead><tr>" + COLONNES.map(function (c) { return "<th>" + esc(c[1]) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      rows.map(function (r) {
+        return "<tr>" + COLONNES.map(function (c) {
+          var v = c[0] === "created_at" ? date(r[c[0]]) : r[c[0]];
+          var html = esc(v).split(" | ").join("<br>");
+          return '<td class="' + (c[0] === "idees" || c[0] === "apports" ? "long" : "") + '">' + html + "</td>";
+        }).join("") + "</tr>";
+      }).join("") + "</tbody>";
+  }
+
+  function exporter() {
+    var cel = function (v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; };
+    var csv = [COLONNES.map(function (c) { return cel(c[1]); }).join(";")].concat(donnees.map(function (r) {
+      return COLONNES.map(function (c) { return cel(c[0] === "created_at" ? date(r[c[0]]) : r[c[0]]); }).join(";");
+    })).join("\r\n");
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
+    a.download = "equipe-mbiakop-reponses.csv";
+    a.click();
+  }
+})();
+</script>
+</body>
+</html>
