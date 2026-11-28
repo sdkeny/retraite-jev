@@ -12,12 +12,29 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css?v=20261128a">
+<link rel="stylesheet" href="../style.css?v=20261128b">
 <style>
   .hero--court{ min-height:auto; padding:clamp(3rem, 9vw, 5.5rem) 1.25rem clamp(2.5rem, 7vw, 4rem); }
   .hero--court .hero__intro{ max-width:46ch; margin:1.2rem auto 0; opacity:.88; font-size:1.05rem; }
   .autre{ margin-top:.55rem; }
   .autre[hidden]{ display:none; }
+  .deroulant{ border:1px solid var(--line); border-radius:var(--r); background:var(--fond); }
+  .deroulant[open]{ background:var(--blanc); border-color:var(--line-accent); }
+  .deroulant summary{
+    list-style:none; cursor:pointer; padding:.8rem 2.6rem .8rem 1rem; position:relative;
+    color:var(--gris); font-size:.98rem;
+  }
+  .deroulant summary::-webkit-details-marker{ display:none; }
+  .deroulant summary::after{
+    content:""; position:absolute; right:1.1rem; top:50%; width:.5rem; height:.5rem;
+    border-right:2px solid var(--principal); border-bottom:2px solid var(--principal);
+    transform:translateY(-70%) rotate(45deg); transition:transform .18s;
+  }
+  .deroulant[open] summary::after{ transform:translateY(-30%) rotate(-135deg); }
+  .deroulant summary.a-choix{ color:var(--noir); font-weight:400; }
+  .deroulant .choices{ padding:0 .7rem .8rem; }
+  .deroulant .autre{ margin:0; }
+  .field.is-invalid .deroulant{ border-color:var(--err); }
 </style>
 </head>
 <body>
@@ -61,14 +78,20 @@
       <fieldset class="field" data-champ="apports">
         <legend class="q">Qu'aimerais-tu que cette retraite t'apporte, personnellement et spirituellement&nbsp;?</legend>
         <p class="hint" style="margin:0 0 .8rem">Plusieurs choix possibles.</p>
-        <div class="choices" id="q-apports"></div>
+        <details class="deroulant" id="d-apports">
+          <summary>Choisir dans la liste</summary>
+          <div class="choices" id="q-apports"></div>
+        </details>
         <p class="err"></p>
       </fieldset>
 
       <fieldset class="field" data-champ="ameliorations">
         <legend class="q">Quelles améliorations proposerais-tu pour nos prochaines retraites&nbsp;?</legend>
         <p class="hint" style="margin:0 0 .8rem">Plusieurs choix possibles.</p>
-        <div class="choices" id="q-ameliorations"></div>
+        <details class="deroulant" id="d-ameliorations">
+          <summary>Choisir dans la liste</summary>
+          <div class="choices" id="q-ameliorations"></div>
+        </details>
         <p class="err"></p>
       </fieldset>
 
@@ -77,7 +100,10 @@
       <fieldset class="field" data-champ="service">
         <legend class="q">Sur quels aspects souhaites-tu servir le Seigneur lors des différents événements&nbsp;?</legend>
         <p class="hint" style="margin:0 0 .8rem">Plusieurs choix possibles.</p>
-        <div class="choices" id="q-service"></div>
+        <details class="deroulant" id="d-service">
+          <summary>Choisir dans la liste</summary>
+          <div class="choices" id="q-service"></div>
+        </details>
         <p class="err"></p>
       </fieldset>
 
@@ -111,7 +137,7 @@
   </div>
 </footer>
 
-<script src="../config.js?v=20261128a"></script>
+<script src="../config.js?v=20261128b"></script>
 <script>
 (function () {
   "use strict";
@@ -205,6 +231,20 @@
     autre.hidden = true;
     boite.appendChild(autre);
 
+    var deroulant = $("#d-" + cle), resume = $("summary", deroulant);
+    function majResume() {
+      var n = $$("input[type=checkbox]:checked", boite).length;
+      resume.textContent = n === 0 ? "Choisir dans la liste"
+        : n === 1 ? "1 choix sélectionné" : n + " choix sélectionnés";
+      resume.classList.toggle("a-choix", n > 0);
+    }
+    boite.majResume = majResume;
+    /* un seul menu ouvert à la fois */
+    deroulant.addEventListener("toggle", function () {
+      if (!deroulant.open) return;
+      $$(".deroulant").forEach(function (d) { if (d !== deroulant) d.open = false; });
+    });
+
     boite.addEventListener("change", function (e) {
       var t = e.target;
       if (t.type !== "checkbox") return;
@@ -222,6 +262,7 @@
           }
         });
       }
+      majResume();
     });
   });
 
@@ -255,6 +296,7 @@
     ["apports", "ameliorations", "service"].forEach(function (cle) {
       var autreCoche = $$("input[name=" + cle + "]:checked").some(function (c) { return c.value === AUTRE; });
       var vide = autreCoche && !$("#autre-" + cle).value.trim();
+      if (vide) $("#d-" + cle).open = true;
       ok = erreur(cle, vide ? "Précise ta réponse « Autre »." : "") && ok;
     });
     return ok ? d : null;
@@ -316,6 +358,8 @@
   $("#encore").addEventListener("click", function () {
     form.reset();
     $$(".autre").forEach(function (a) { a.hidden = true; });
+    $$(".deroulant").forEach(function (d) { d.open = false; });
+    ["apports", "ameliorations", "service"].forEach(function (k) { $("#q-" + k).majResume(); });
     $("#merci").hidden = true;
     form.hidden = false;
     form.scrollIntoView({ behavior: "smooth", block: "start" });
