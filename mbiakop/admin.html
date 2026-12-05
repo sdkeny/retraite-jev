@@ -30,6 +30,14 @@
   .defile{ overflow-x:auto; border:1px solid var(--line); border-radius:var(--r); }
   .tab td{ min-width:9rem; }
   .tab td.long{ min-width:16rem; }
+  .tab td.act{ min-width:0; }
+  .del{ background:none; border:1px solid transparent; border-radius:var(--r);
+        cursor:pointer; padding:.25rem .6rem; font-family:var(--sans);
+        font-size:.6rem; letter-spacing:.14em; text-transform:uppercase;
+        color:var(--gris); transition:color .15s, border-color .15s, background .15s; }
+  .tab tbody tr:hover .del{ color:var(--err); border-color:#E8C4C1; }
+  .del:hover{ background:#FDF3F2; color:var(--err); border-color:var(--err); }
+  .del[disabled]{ opacity:.5; cursor:progress; }
 </style>
 </head>
 <body>
@@ -154,15 +162,54 @@
     if (q) rows = rows.filter(function (r) {
       return COLONNES.some(function (c) { return String(r[c[0]] || "").toLowerCase().indexOf(q) >= 0; });
     });
-    $("#table").innerHTML = "<thead><tr>" + COLONNES.map(function (c) { return "<th>" + esc(c[1]) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+    $("#table").innerHTML = "<thead><tr>" + COLONNES.map(function (c) { return "<th>" + esc(c[1]) + "</th>"; }).join("") + "<th></th></tr></thead><tbody>" +
       rows.map(function (r) {
         return "<tr>" + COLONNES.map(function (c) {
           var v = c[0] === "created_at" ? date(r[c[0]]) : r[c[0]];
           var html = esc(v).split(" | ").join("<br>");
           return '<td class="' + (c[0] === "idees" || c[0] === "apports" ? "long" : "") + '">' + html + "</td>";
-        }).join("") + "</tr>";
+        }).join("") + '<td class="act">' +
+          (r.id && C.supabaseUrl ? '<button type="button" class="del" data-id="' + esc(r.id) + '" data-nom="' + esc(r.nom) + '">Supprimer</button>' : "") +
+          "</td></tr>";
       }).join("") + "</tbody>";
   }
+
+  /* --------------- suppression d'une réponse --------------- */
+  $("#table").addEventListener("click", function (e) {
+    var b = e.target.closest(".del");
+    if (!b) return;
+    var nom = b.getAttribute("data-nom");
+    var id = b.getAttribute("data-id");
+    if (!window.confirm("Supprimer définitivement la réponse de « " + nom + " » ?\n\nCette action est irréversible.")) return;
+
+    b.disabled = true;
+    b.textContent = "…";
+    fetch(String(C.supabaseUrl).replace(/\/+$/, "") + "/rest/v1/rpc/supprimer_avis_mbiakop", {
+      method: "POST",
+      headers: { apikey: C.supabaseAnonKey, Authorization: "Bearer " + C.supabaseAnonKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ mdp: $("#mdp").value.trim(), ligne_id: id })
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j; try { j = JSON.parse(t); } catch (err) { j = t; }
+        if (!r.ok) { var err = new Error((j && j.message) || t); err.statut = r.status; throw err; }
+        return j;
+      });
+    }).then(function (n) {
+      donnees = donnees.filter(function (r) { return String(r.id) !== id; });
+      afficher();
+      info(n === 0 ? "Cette réponse avait déjà été supprimée." : "Réponse de « " + esc(nom) + " » supprimée.", n === 0);
+    }).catch(function (e) {
+      b.disabled = false;
+      b.textContent = "Supprimer";
+      if (e.statut === 404 || /supprimer_avis_mbiakop|schema cache/i.test(e.message)) {
+        info("<b>La suppression n'est pas encore activée.</b> Dans Supabase → <b>SQL Editor</b>, collez tout <code>mbiakop/supabase-installation.sql</code> puis <b>Run</b>.", true);
+      } else if (e.statut === 400 || e.statut === 401 || e.statut === 403) {
+        info("<b>Mot de passe incorrect.</b>", true);
+      } else {
+        info("<b>Suppression impossible.</b> " + esc(e.message), true);
+      }
+    });
+  });
 
   function exporter() {
     var cel = function (v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; };
