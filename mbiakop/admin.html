@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>EQUIPE MBIAKOP — Résultats</title>
+<title>Feed-back retraite du 28-29/11/2026 — Résultats</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -34,7 +34,7 @@
 </head>
 <body>
 <main class="page">
-  <h1 class="h2" style="margin:0">EQUIPE MBIAKOP — Résultats</h1>
+  <h1 class="h2" style="margin:0">Feed-back retraite du 28-29/11/2026 — Résultats</h1>
 
   <div class="barre">
     <input class="input" id="mdp" type="password" autocomplete="off" placeholder="Mot de passe">
@@ -65,13 +65,13 @@
 
   var COLONNES = [
     ["created_at", "Date"], ["nom", "Nom et prénom"], ["ville", "Ville"],
-    ["apports", "Ce que la retraite doit m'apporter"],
+    ["apports", "Ce que la retraite m'a apporté"],
     ["ameliorations", "Améliorations proposées"],
     ["service", "Où je souhaite servir"],
     ["idees", "Idées pour atteindre 100 membres"]
   ];
   var STATS = [
-    ["apports", "Qu'aimerais-tu que cette retraite t'apporte ?"],
+    ["apports", "Qu'est-ce que cette retraite t'a apporté ?"],
     ["ameliorations", "Quelles améliorations pour les prochaines retraites ?"],
     ["service", "Sur quels aspects souhaites-tu servir ?"]
   ];
@@ -171,7 +171,7 @@
     })).join("\r\n");
     var a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
-    a.download = "equipe-mbiakop-reponses.csv";
+    a.download = "feedback-retraite-reponses.csv";
     a.click();
   }
 })();
